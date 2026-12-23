@@ -33,6 +33,9 @@ Route::middleware(AdminAuth::class)->group(function () {
     Route::get('admin/actresses', [ActressController::class, 'index'])->name('admin.actresses');
     Route::post('admin/actresses/scan', [ActressController::class, 'scan'])->name('admin.actresses.scan');
     Route::post('admin/actresses/clear', [ActressController::class, 'clear'])->name('admin.actresses.clear');
+    Route::get('admin/api/actresses/pending', [ActressController::class, 'pending'])->name('admin.api.actresses.pending');
+    Route::post('admin/api/actresses/result', [ActressController::class, 'result'])->name('admin.api.actresses.result');
+    Route::get('admin/api/actresses/stats', [ActressController::class, 'stats'])->name('admin.api.actresses.stats');
     Route::get('admin', [AdminController::class, 'index'])->name('admin.index');
     Route::post('admin/store', [AdminController::class, 'store'])->name('admin.store');
     Route::post('admin/update', [AdminController::class, 'update'])->name('admin.update');
