@@ -241,6 +241,13 @@
                         <div class="video-name" title="{{ $v->name }}">
                             {{ $v->name }}
                         </div>
+                        
+                        @if (!empty($v->actress))
+                            <div class="video-actress">
+                                <span class="video-actress-label">Actress:</span>
+                                <span class="video-actress-name">{{ $v->actress }}</span>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="video-meta">
@@ -554,6 +561,26 @@
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+    }
+    
+    .video-actress {
+        display: flex;
+        align-items: flex-start;
+        gap: 5px;
+        margin-top: 5px;
+        font-size: 12px;
+        line-height: 1.4;
+        flex-wrap: wrap;
+    }
+    
+    .video-actress-label {
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+    
+    .video-actress-name {
+        color: var(--primary);
+        font-weight: 600;
     }
 
     .video-meta {

@@ -9,11 +9,55 @@ use Illuminate\Support\Facades\DB;
 
 class ActressController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $actresses = Actress::orderBy('nama_actress')->get();
-
-        return view('admin.actresses', compact('actresses'));
+        $search = trim((string) $request->query('q', ''));
+        $actressFilter = trim((string) $request->query('actress', ''));
+    
+        // Daftar nama actress untuk dropdown searchable.
+        $actressNames = Video::query()
+            ->whereNotNull('actress')
+            ->where('actress', '<>', '')
+            ->select('actress')
+            ->distinct()
+            ->orderBy('actress')
+            ->pluck('actress');
+    
+        // Data tabel diambil langsung dari tabel videos.
+        $query = Video::query()
+            ->whereNotNull('kode')
+            ->where('kode', '<>', '')
+            ->whereNotNull('actress')
+            ->where('actress', '<>', '');
+    
+        // Filter nama actress.
+        if ($actressFilter !== '') {
+            $query->where('actress', $actressFilter);
+        }
+    
+        // Pencarian bebas: kode video atau nama actress.
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('kode', 'LIKE', "%{$search}%")
+                  ->orWhere('actress', 'LIKE', "%{$search}%");
+            });
+        }
+    
+        // Hilangkan duplikasi kode dan nama actress.
+        $videos = $query
+            ->select('kode', 'actress')
+            ->distinct()
+            ->orderBy('actress')
+            ->orderBy('kode')
+            ->paginate(30)
+            ->withQueryString();
+    
+        return view('admin.actresses', compact(
+            'videos',
+            'actressNames',
+            'search',
+            'actressFilter'
+        ));
     }
 
     /**
@@ -38,14 +82,14 @@ class ActressController extends Controller
      */
     public function pending(Request $request)
     {
-        $limit = min(max((int) $request->query('limit', 100), 1), 500);
-
+        $limit = min(max((int) $request->query('limit', 100), 1), 50000);
+    
         $items = Video::query()
             ->whereNotNull('kode')
             ->where('kode', '<>', '')
-            ->whereNotIn('kode', function ($query) {
-                $query->select('kode_video')
-                    ->from('actresses');
+            ->where(function ($query) {
+                $query->whereNull('actress')
+                    ->orWhere('actress', '');
             })
             ->select('kode')
             ->distinct()
@@ -54,7 +98,7 @@ class ActressController extends Controller
             ->get()
             ->map(fn ($video) => ['kode' => $video->kode])
             ->values();
-
+    
         return response()->json([
             'success' => true,
             'count' => $items->count(),
@@ -73,39 +117,56 @@ class ActressController extends Controller
             'status' => ['required', 'in:found,failed'],
             'error' => ['nullable', 'string', 'max:1000'],
         ]);
-
+    
         $kode = trim($validated['kode_video']);
         $nama = trim((string) ($validated['nama_actress'] ?? ''));
-
-        // Pastikan kode memang ada di katalog video.
-        $exists = Video::where('kode', $kode)->exists();
-
-        if (! $exists) {
+    
+        // Pastikan kode video tersedia.
+        $videoExists = Video::where('kode', $kode)->exists();
+    
+        if (! $videoExists) {
             return response()->json([
                 'success' => false,
                 'message' => 'Kode video tidak ditemukan.',
             ], 404);
         }
-
+    
+        // Jika scan gagal, jangan menyimpan apa pun.
         if ($validated['status'] === 'failed' || $nama === '') {
             return response()->json([
                 'success' => true,
                 'saved' => false,
-                'message' => 'Tidak ada nama actress yang ditemukan.',
+                'message' => 'Nama actress tidak ditemukan.',
             ]);
         }
-
-        Actress::updateOrCreate(
-            ['kode_video' => $kode],
-            ['nama_actress' => $nama]
-        );
-
-        return response()->json([
-            'success' => true,
-            'saved' => true,
-            'kode_video' => $kode,
-            'nama_actress' => $nama,
-        ]);
+    
+        return DB::transaction(function () use ($kode, $nama) {
+    
+            // 1. Simpan nama actress ke tabel videos.
+            // Semua video dengan kode yang sama akan diperbarui.
+            Video::where('kode', $kode)->update([
+                'actress' => $nama,
+            ]);
+    
+            // 2. Tambahkan ke tabel actresses hanya jika
+            // kode_video belum pernah terdaftar.
+            $actress = Actress::firstOrCreate(
+                ['kode_video' => $kode],
+                ['nama_actress' => $nama]
+            );
+    
+            return response()->json([
+                'success' => true,
+                'saved' => true,
+                'video_updated' => true,
+                'actress_created' => $actress->wasRecentlyCreated,
+                'kode_video' => $kode,
+                'nama_actress' => $nama,
+                'message' => $actress->wasRecentlyCreated
+                    ? 'Data video dan actress berhasil disimpan.'
+                    : 'Data video diperbarui. Actress sudah terdaftar sebelumnya.',
+            ]);
+        });
     }
 
     /**
@@ -118,14 +179,22 @@ class ActressController extends Controller
             ->where('kode', '<>', '')
             ->distinct()
             ->count('kode');
-
-        $totalActress = Actress::count();
-
+    
+        $remaining = Video::query()
+            ->whereNotNull('kode')
+            ->where('kode', '<>', '')
+            ->where(function ($query) {
+                $query->whereNull('actress')
+                    ->orWhere('actress', '');
+            })
+            ->distinct()
+            ->count('kode');
+    
         return response()->json([
             'success' => true,
             'total_kode' => $totalKode,
-            'total_actress' => $totalActress,
-            'remaining' => max(0, $totalKode - $totalActress),
+            'total_actress' => $totalKode - $remaining,
+            'remaining' => $remaining,
         ]);
     }
 }
