@@ -1,0 +1,17 @@
+CREATE DATABASE IF NOT EXISTS datakode
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE datakode;
+
+CREATE TABLE IF NOT EXISTS codes (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_codes_code (code),
+    KEY idx_codes_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Contoh data awal (opsional):
+-- INSERT IGNORE INTO codes (code) VALUES ('ABP'), ('IPX'), ('SSIS'), ('FC2');
