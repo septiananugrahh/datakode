@@ -41,6 +41,10 @@ Route::middleware(AdminAuth::class)->group(function () {
     Route::post('admin/update', [AdminController::class, 'update'])->name('admin.update');
     Route::post('admin/delete', [AdminController::class, 'destroy'])->name('admin.destroy');
     Route::post('admin/import', [AdminController::class, 'import'])->name('admin.import');
+    Route::get(
+        'admin/actresses/bat-script',
+        [ActressController::class, 'batScript']
+    )->name('admin.actresses.bat-script');
 });
 
 // require __DIR__.'/auth.php';

@@ -195,12 +195,12 @@
                     {{ $v->duration }},
                     this
                 )"
-                data-locations="{{ htmlspecialchars(json_encode($v->locations->map(fn($loc) => [
+                data-locations="{{ json_encode($v->locations->map(fn($loc) => [
                     'path' => $loc->path,
-                    'disk_name' => $loc->disk->disk_name,
-                    'disk_id' => $loc->disk->disk_id,
+                    'disk_name' => $loc->disk->disk_name ?? 'Unknown',
+                    'disk_id' => $loc->disk->disk_id ?? '-',
                     'modified' => $loc->modified
-                ])->toArray()), ENT_QUOTES, 'UTF-8') }}"
+                ])->values()) }}"
             >
 
                 <div class="video-thumb-container">

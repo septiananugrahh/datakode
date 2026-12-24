@@ -23,7 +23,9 @@ class VideoController extends Controller
         $page = max(1, (int) $request->input('page', 1));
         $limit = 25;
 
-        $query = Video::query()->withCount('locations');
+        $query = Video::query()
+            ->withCount('locations')
+            ->with(['locations.disk']);
 
         if ($search !== '') {
             $query->where('name', 'like', '%'.$search.'%');
